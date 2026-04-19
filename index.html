@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>분양 고객 상담카드 관리시스템</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; background: #F1F5F9; font-size: 14px; color: #0F172A; }
+
+.header { background: #0B1C3D; padding: 0 16px; height: 52px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50; box-shadow: 0 2px 12px rgba(11,28,61,0.25); }
+.logo-mark { width: 28px; height: 28px; background: #C9973A; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 900; color: #0B1C3D; font-size: 10px; margin-right: 8px; flex-shrink: 0; }
+.logo-title { color: white; font-weight: 700; font-size: 14px; }
+.logo-title span { color: #E8B84B; }
+.btn-add { background: #C9973A; color: #0B1C3D; border: none; border-radius: 7px; padding: 7px 14px; font-weight: 700; font-size: 12px; cursor: pointer; font-family: inherit; white-space: nowrap; }
+.btn-add:hover { background: #E8B84B; }
+
+.container { padding: 12px 12px 40px; max-width: 1300px; margin: 0 auto; }
+
+.kpi-strip { display: grid; grid-template-columns: repeat(6,1fr); gap: 8px; margin-bottom: 12px; }
+.kpi-card { background: white; border-radius: 10px; padding: 11px 12px; border: 1.5px solid #E2E8F0; position: relative; overflow: hidden; cursor: pointer; transition: all 0.15s; }
+.kpi-card:hover, .kpi-card.active { border-color: #0B1C3D; box-shadow: 0 0 0 2px rgba(11,28,61,0.13); }
+.kpi-bar { position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+.kpi-label { font-size: 10px; color: #64748B; font-weight: 500; margin-bottom: 5px; line-height: 1.3; }
+.kpi-val { font-size: 22px; font-weight: 900; line-height: 1; }
+.kpi-val span { font-size: 11px; font-weight: 400; color: #94A3B8; }
+.pulse { position: absolute; top: 8px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: #DC2626; animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.3)} }
+
+.main-grid { display: grid; grid-template-columns: 270px 1fr; gap: 12px; align-items: start; }
+
+.panel { background: white; border-radius: 12px; border: 1px solid #E2E8F0; overflow: hidden; }
+.panel-head { padding: 12px 14px 9px; border-bottom: 1px solid #E2E8F0; display: flex; justify-content: space-between; align-items: center; }
+.panel-title { font-weight: 700; font-size: 13px; }
+.panel-count { font-size: 11px; color: #94A3B8; }
+
+.filter-bar { padding: 8px 10px; border-bottom: 1px solid #E2E8F0; display: flex; gap: 5px; flex-wrap: wrap; }
+.filter-btn { padding: 4px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; cursor: pointer; border: 1.5px solid #E2E8F0; background: white; color: #64748B; font-family: inherit; transition: all 0.12s; }
+.filter-btn:hover { border-color: #0B1C3D; color: #0B1C3D; }
+
+.cust-list { max-height: 530px; overflow-y: auto; }
+.cust-list::-webkit-scrollbar { width: 3px; }
+.cust-list::-webkit-scrollbar-thumb { background: #E2E8F0; border-radius: 3px; }
+
+.cust-item { padding: 10px 13px; border-bottom: 1px solid #F8FAFC; cursor: pointer; display: flex; align-items: center; gap: 9px; border-left: 3px solid transparent; transition: background 0.1s; }
+.cust-item:hover { background: #F8FAFC; }
+.cust-item.active { background: #EFF6FF; border-left-color: #0B1C3D; }
+.cust-avatar { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: white; flex-shrink: 0; }
+.cust-info { flex: 1; min-width: 0; }
+.cust-name-row { display: flex; align-items: center; gap: 5px; font-weight: 700; font-size: 13px; margin-bottom: 2px; }
+.cust-meta { font-size: 11px; color: #64748B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cust-right { text-align: right; flex-shrink: 0; }
+
+.badge { display: inline-block; padding: 2px 7px; border-radius: 20px; font-weight: 700; font-size: 10px; border: 1.5px solid; white-space: nowrap; }
+.d-badge { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; margin-bottom: 2px; }
+
+.detail-wrap { display: flex; flex-direction: column; gap: 12px; }
+
+.hero-card { background: #0B1C3D; border-radius: 12px; padding: 18px 20px; color: white; position: relative; overflow: hidden; }
+.hero-deco { position: absolute; right: -20px; top: -20px; width: 110px; height: 110px; border-radius: 50%; background: rgba(201,151,58,0.1); }
+.hero-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+.hero-name { font-size: 18px; font-weight: 900; }
+.hero-sub-label { font-size: 10px; color: rgba(255,255,255,0.45); margin-bottom: 3px; letter-spacing: 0.5px; }
+.hero-contact { display: flex; gap: 12px; font-size: 11px; color: rgba(255,255,255,0.6); margin-bottom: 10px; flex-wrap: wrap; }
+.action-box { background: rgba(201,151,58,0.18); border: 1px solid rgba(201,151,58,0.35); border-radius: 7px; padding: 8px 12px; font-size: 12px; color: #E8B84B; display: flex; gap: 7px; }
+.score-big { font-size: 30px; font-weight: 900; line-height: 1; }
+
+.alert-banner { border-radius: 9px; padding: 11px 14px; display: flex; align-items: center; gap: 10px; }
+
+.tabs { display: flex; gap: 2px; background: white; border-radius: 9px; border: 1px solid #E2E8F0; padding: 3px; }
+.tab-btn { flex: 1; padding: 7px 0; border-radius: 7px; border: none; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.15s; }
+.tab-btn.active { background: #0B1C3D; color: white; }
+.tab-btn:not(.active) { background: transparent; color: #64748B; }
+
+.info-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+.info-card { background: white; border-radius: 11px; border: 1px solid #E2E8F0; padding: 14px 15px; }
+.info-card.span2 { grid-column: span 2; }
+.ic-title { font-size: 10px; font-weight: 700; color: #64748B; letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 11px; }
+.score-num { font-size: 38px; font-weight: 900; line-height: 1; text-align: center; }
+.score-bar { display: flex; gap: 3px; margin: 6px 0; }
+.score-seg { flex: 1; height: 7px; border-radius: 3px; }
+.meter-row { margin-bottom: 9px; }
+.meter-label-row { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 3px; }
+.meter-track { height: 6px; background: #E2E8F0; border-radius: 10px; overflow: hidden; }
+.meter-fill { height: 100%; border-radius: 10px; }
+.pill { display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+.tag-group { display: flex; flex-wrap: wrap; gap: 5px; }
+
+.grade-card { border-radius: 8px; padding: 8px 11px; text-align: center; }
+
+.log-panel { background: white; border-radius: 11px; border: 1px solid #E2E8F0; overflow: hidden; }
+.log-head { padding: 12px 16px; border-bottom: 1px solid #E2E8F0; display: flex; justify-content: space-between; align-items: center; }
+.btn-log { background: none; border: 1.5px solid #E2E8F0; border-radius: 6px; padding: 4px 11px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; color: #64748B; }
+.log-form-box { padding: 12px 16px; background: #F8FAFC; border-bottom: 1px solid #E2E8F0; }
+.log-item { padding: 12px 16px; border-bottom: 1px solid #F8FAFC; display: grid; grid-template-columns: 85px 1fr auto; gap: 10px; align-items: start; }
+.method-badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; }
+
+.guide-content { padding: 16px; }
+.guide-hero { border-radius: 9px; padding: 12px 16px; margin-bottom: 14px; border: 2px solid; }
+.guide-section { margin-bottom: 14px; }
+.guide-item { display: flex; gap: 7px; margin-bottom: 5px; font-size: 13px; color: #374151; align-items: flex-start; }
+
+.action-btns { display: flex; gap: 8px; justify-content: flex-end; }
+.btn-del { padding: 8px 16px; border: 1.5px solid #FCA5A5; border-radius: 8px; background: white; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; color: #DC2626; }
+.btn-edit { padding: 8px 18px; border: none; border-radius: 8px; background: #0B1C3D; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; color: white; }
+
+.empty { text-align: center; padding: 40px 16px; color: #94A3B8; }
+.empty .big { font-size: 38px; margin-bottom: 8px; }
+
+.d3-box { background: #EDE9FE; border: 1px solid #C4B5FD; border-radius: 11px; padding: 12px 16px; margin-bottom: 10px; }
+.d3-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+.d3-chip { background: white; border-radius: 7px; padding: 7px 11px; cursor: pointer; border: 1px solid #C4B5FD; display: flex; gap: 7px; align-items: center; transition: background 0.1s; }
+.d3-chip:hover { background: #F5F3FF; }
+
+/* MODAL */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(11,28,61,0.55); z-index: 200; align-items: center; justify-content: center; padding: 12px; }
+.modal-overlay.open { display: flex; }
+.modal { background: white; border-radius: 14px; width: 100%; max-width: 620px; max-height: 88vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(11,28,61,0.3); }
+.modal::-webkit-scrollbar { width: 3px; }
+.modal::-webkit-scrollbar-thumb { background: #E2E8F0; border-radius: 3px; }
+.modal-head { padding: 16px 20px 12px; border-bottom: 1px solid #E2E8F0; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; background: white; z-index: 1; }
+.modal-title { font-size: 15px; font-weight: 700; }
+.modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: #94A3B8; line-height: 1; padding: 0 4px; }
+.modal-body { padding: 16px 20px; }
+.modal-foot { padding: 12px 20px; border-top: 1px solid #E2E8F0; display: flex; justify-content: flex-end; gap: 8px; position: sticky; bottom: 0; background: white; }
+
+.sec-title { font-size: 11px; font-weight: 700; color: #0B1C3D; letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 2px solid #C9973A; display: inline-block; }
+.form-sec { margin-bottom: 18px; }
+.form-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.form-group { display: flex; flex-direction: column; gap: 4px; }
+.form-label { font-size: 11px; font-weight: 600; color: #6B7280; }
+.form-input, .form-select { border: 1.5px solid #D1D5DB; border-radius: 7px; padding: 8px 10px; font-size: 13px; font-family: inherit; outline: none; width: 100%; background: white; }
+.form-input:focus, .form-select:focus { border-color: #0B1C3D; }
+.form-textarea { border: 1.5px solid #D1D5DB; border-radius: 7px; padding: 8px 10px; font-size: 13px; font-family: inherit; outline: none; width: 100%; resize: vertical; }
+.form-textarea:focus { border-color: #0B1C3D; }
+.rb-group { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 2px; }
+.rb-btn { padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1.5px solid #E2E8F0; background: white; color: #6B7280; font-family: inherit; transition: all 0.12s; }
+.rb-btn:hover { border-color: #94A3B8; }
+.rb-btn.sel { border-color: #0B1C3D; background: #EFF6FF; color: #0B1C3D; border-width: 2px; }
+.grade-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.grade-opt { padding: 9px 12px; border-radius: 9px; font-size: 12px; font-weight: 700; cursor: pointer; border: 1.5px solid #E2E8F0; background: white; color: #6B7280; font-family: inherit; text-align: left; transition: all 0.15s; }
+.grade-opt:hover { border-color: #94A3B8; }
+.grade-sub { font-size: 10px; font-weight: 500; margin-top: 2px; opacity: 0.8; }
+.slider-wrap { display: flex; flex-direction: column; gap: 4px; }
+.slider { width: 100%; accent-color: #0B1C3D; }
+.slider-labels { display: flex; justify-content: space-between; font-size: 10px; color: #94A3B8; }
+.btn-cancel { padding: 9px 16px; border: 1.5px solid #E2E8F0; border-radius: 8px; background: white; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; color: #6B7280; }
+.btn-save { padding: 9px 20px; border: none; border-radius: 8px; background: #0B1C3D; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; color: white; }
+.btn-save:hover { background: #1E3A6E; }
+
+/* 가이드 테이블 */
+.guide-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.guide-table th { padding: 9px 12px; text-align: left; font-weight: 700; color: #64748B; font-size: 10px; white-space: nowrap; background: #F8FAFC; }
+.guide-table td { padding: 10px 12px; color: #374151; line-height: 1.6; border-top: 1px solid #F1F5F9; }
+
+@media (max-width: 1000px) {
+  .main-grid { grid-template-columns: 1fr; }
+  .kpi-strip { grid-template-columns: repeat(3,1fr); }
+  .info-grid { grid-template-columns: repeat(2,1fr); }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div style="display:flex;align-items:center">
+    <div class="logo-mark">분양</div>
+    <div class="logo-title">고객 상담카드 <span>관리시스템</span></div>
+  </div>
+  <button class="btn-add" onclick="openModal()">+ 신규 고객 등록</button>
+</div>
+
+<div class="container">
+  <div class="kpi-strip" id="kpiStrip"></div>
+  <div class="main-grid">
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title">고객 목록</span>
+        <span class="panel-count" id="listCount">0명</span>
+      </div>
+      <div class="filter-bar" id="filterBar"></div>
+      <div class="cust-list" id="custList"></div>
+    </div>
+    <div id="detailArea"></div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <span class="modal-title" id="modalTitle">신규 고객 등록</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot">
+      <button class="btn-cancel" onclick="closeModal()">취소</button>
+      <button class="btn-save" onclick="saveCustomer()">저장하기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── 등급 설정 (계약 의지 기준) ───
+const GC = {
+  S:  {bg:"#FEE2E2",text:"#DC2626",ring:"#F87171",label:"계약 의지 확실",desc:"지금 당장 계약 가능",emoji:"🔴"},
+  A:  {bg:"#FEF3C7",text:"#D97706",ring:"#FCD34D",label:"계약 의향 있음",desc:"마음은 있으나 조건 조율 중",emoji:"🟠"},
+  B:  {bg:"#DBEAFE",text:"#2563EB",ring:"#93C5FD",label:"관심은 있음",desc:"긍정적이나 결정 못 내림",emoji:"🔵"},
+  C:  {bg:"#F3F4F6",text:"#6B7280",ring:"#D1D5DB",label:"의향 불분명",desc:"정보 수집 or 동반 방문",emoji:"⚪"},
+  "계약":{bg:"#D1FAE5",text:"#059669",ring:"#6EE7B7",label:"계약 완료",desc:"잔금·입주·소개 관리",emoji:"✅"},
+};
+const GRADE_ORDER = {S:0,A:1,B:2,C:3,"계약":4};
+const ACTION = {
+  S:"🔥 오늘 반드시 연락! 원하는 동호수 확보해드린다고 안내 → 계약 날짜부터 먼저 잡기",
+  A:"📞 조건 장벽 하나씩 제거. 자금플랜 함께 정리 → 비교단지 단점 공유 → 배우자 동반 방문 유도",
+  B:"📨 관심 유지 케어. 분양가 상승 정보 공유 → 주변 시세 자료 발송 → 부담 없는 재방문 유도",
+  C:"📋 억지 연락 금지. 월 1~2회 정보성 카톡 → 신뢰 쌓기 최우선 → 장기 육성",
+  "계약":"🎉 잔금 일정 체크 → 인테리어 정보 제공 → 지인 소개 자연스럽게 요청",
+};
+const CONTACT_CYCLE = {S:"매일 연락",A:"2~3일 1회",B:"주 1회",C:"월 1~2회","계약":"월 1회+이벤트"};
+const GUIDE_TABLE_DATA = [
+  {g:"S",feat:"'계약하겠다' 말 꺼냄 · 자금 준비 완료 · 배우자 동의",act:"당일 팔로업 · 동호수 먼저 확보 · 계약일 확정",cycle:"매일",cc:"#DC2626"},
+  {g:"A",feat:"관심 크지만 조건 하나 걸림 · 배우자 설득 중",act:"조건 장벽 제거 → 자금플랜 도움 → 배우자 설득 자료",cycle:"2~3일 1회",cc:"#D97706"},
+  {g:"B",feat:"긍정적이나 결정 못 내림 · 비교 중 · 시간 필요",act:"정보 제공형 케어 · 시세 자료 발송 · 재방문 유도",cycle:"주 1회",cc:"#2563EB"},
+  {g:"C",feat:"정보 수집 목적 · 구매 의사 불명확",act:"억지 연락 금지 · 월 1~2회 뉴스레터 · 장기 신뢰",cycle:"월 1~2회",cc:"#6B7280"},
+  {g:"계약",feat:"계약 완료 고객",act:"잔금 일정 체크 · 인테리어 정보 · 지인 소개 요청",cycle:"월 1회",cc:"#059669"},
+];
+const FUND_PCT = {"1억 미만":18,"1~2억":38,"2~3억":55,"3~5억":75,"5억 이상":95,"미공개":8};
+const LOAN_PCT = {"DSR 여유 있음":90,"일부 가능":50,"어려움":15,"미확인":5};
+const STRAT = {
+  S:["오늘 당장 전화","'지금 좋은 자리 확보해드릴 수 있다'로 시작","계약 날짜부터 먼저 잡기","계약 후 혜택 언급 (이사비 지원 등)"],
+  A:["2~3일 내 반드시 연락","자금 계획표 함께 작성 제안","배우자 동반 방문 유도","비슷한 조건 계약 사례 공유"],
+  B:["주 1회 정기 연락","부담 없는 정보 제공 위주","분양가 상승 예정 정보 공유","청약 일정·혜택 안내"],
+  "계약":["잔금 일정 사전 확인","인테리어 업체 3곳 이상 소개","입주 전 점검 일정 안내","지인 소개 자연스럽게 요청"],
+  C:["월 1~2회 뉴스레터 발송","억지 연락 절대 금지","부담 없는 시장 정보 공유","장기 신뢰 관계 구축"],
+};
+const WARN = {
+  S:["너무 서두르면 역효과","가격 흥정 여지 주지 말 것","경쟁자 있다는 압박 가볍게 활용 가능"],
+  A:["의사결정 재촉 금지","자금 압박 느끼게 하면 도망감","배우자 설득은 고객이 직접 하게"],
+  default:["지나친 연락 역효과","구매 압박 절대 금지","신뢰 쌓기가 최우선"],
+};
+
+const TODAY = new Date().toISOString().split("T")[0];
+function diffDays(d){ if(!d) return null; return Math.ceil((new Date(d)-new Date(TODAY))/(1000*60*60*24)); }
+function addDays(n){ const dt=new Date(TODAY); dt.setDate(dt.getDate()+n); return dt.toISOString().split("T")[0]; }
+
+// ─── 초기 데이터 ───
+let customers = JSON.parse(localStorage.getItem("bunya_customers")||"null") || [
+  {id:"s1",name:"김영철",phone:"010-4521-9832",age:"48세",job:"자영업",family:"4인(자녀2)",route:"현수막",date:"2026-04-15",type:"84㎡",purpose:"실거주",interest:["학군","개발호재","브랜드"],fund:"2~3억",loan:"DSR 여유 있음",house:"1주택(갈아타기)",grade:"S",score:9,nextdate:TODAY,memo:"모델하우스 2회 방문. 84타입 특별공급 관심. 배우자도 긍정적. 계약 의지 확실.",char:"결정 빠른 스타일. 동·호수만 결정하면 바로 계약 가능.",logs:[{id:"l1",date:"2026-04-12",method:"방문",content:"1차 방문. 84타입 관심. 자금 여유 확인.",next:"층별 자료 발송"},{id:"l2",date:"2026-04-15",method:"방문",content:"2차 방문. 배우자 동반. 계약 의향 밝힘.",next:"오늘 전화 동호수 확정"}]},
+  {id:"s2",name:"박수진",phone:"010-8834-2291",age:"35세",job:"교사",family:"부부 2인",route:"인터넷광고",date:"2026-04-10",type:"59㎡",purpose:"실거주+투자",interest:["교통","시세차익","분양가"],fund:"1~2억",loan:"일부 가능",house:"무주택",grade:"A",score:7,nextdate:addDays(2),memo:"계약 의향은 있음. 59타입·84타입 고민 중. 남편 설득 필요.",char:"논리적 분석형. 비교표 효과적. 배우자 설득 자료 필요.",logs:[{id:"l3",date:"2026-04-10",method:"방문",content:"1차 방문. 교통 편의성 반응 좋음.",next:"비교단지 자료 발송"},{id:"l4",date:"2026-04-17",method:"카카오",content:"시세 자료 발송. 긍정적 답변.",next:"재방문 약속"}]},
+  {id:"s3",name:"이민호",phone:"010-3367-5521",age:"41세",job:"직장인",family:"3인(자녀1)",route:"지인소개",date:"2026-04-08",type:"84㎡",purpose:"실거주",interest:["학군","커뮤니티"],fund:"1~2억",loan:"어려움",house:"전세거주",grade:"B",score:5,nextdate:addDays(3),memo:"관심은 있으나 자금 DSR 초과. 전세 만기 후 재검토 의향.",char:"신중하고 꼼꼼함. 특례보금자리론 안내 필요.",logs:[{id:"l5",date:"2026-04-08",method:"전화",content:"자금 부족 확인. 특례대출 안내.",next:"특례보금자리론 자료 발송"}]},
+  {id:"s4",name:"최지은",phone:"010-9912-4478",age:"29세",job:"직장인",family:"1인(독신)",route:"유튜브",date:"2026-04-01",type:"59㎡",purpose:"투자",interest:["시세차익","개발호재"],fund:"1억 미만",loan:"어려움",house:"전세거주",grade:"C",score:3,nextdate:"",memo:"정보 수집 목적. 아직 구매 의향 불명확. 자금 미준비.",char:"장기 육성 필요. 억지 연락 역효과.",logs:[{id:"l6",date:"2026-04-01",method:"방문",content:"정보 수집 목적 방문. 구매 의향 불명확.",next:"월 1회 정보 발송"}]},
+  {id:"s5",name:"정두환",phone:"010-5544-8819",age:"52세",job:"자영업",family:"5인 이상",route:"직접방문",date:"2026-03-20",type:"84㎡ 이상",purpose:"실거주",interest:["브랜드","층수·향","커뮤니티"],fund:"5억 이상",loan:"DSR 여유 있음",house:"1주택(갈아타기)",grade:"계약",score:10,nextdate:"",memo:"계약 완료. 잔금일 2026-07-15 예정. 인테리어 소개 요청.",char:"VIP 고객. 지인 소개 가능성 높음.",logs:[{id:"l7",date:"2026-03-20",method:"방문",content:"대형평수 문의.",next:""},{id:"l8",date:"2026-03-25",method:"방문",content:"계약 완료. 잔금 7월.",next:"인테리어 업체 리스트 발송"}]},
+];
+
+let currentFilter="전체", selectedId=null, currentTab="info", editingId=null, logFormOpen=false;
+let _form={};
+
+function saveStorage(){ localStorage.setItem("bunya_customers", JSON.stringify(customers)); }
+
+// ─── 헬퍼 ───
+function mkBadge(grade,lg=false){
+  const g=GC[grade]||GC.C;
+  return `<span class="badge" style="background:${g.bg};color:${g.text};border-color:${g.ring};font-size:${lg?12:10}px;padding:${lg?"4px 12px":"2px 7px"}">${g.emoji} ${grade}급</span>`;
+}
+function mkPill(text,color="navy"){
+  const map={navy:{bg:"#EFF6FF",tc:"#1E40AF",bd:"#BFDBFE"},gold:{bg:"#FEF9C3",tc:"#854D0E",bd:"#FDE68A"},green:{bg:"#D1FAE5",tc:"#065F46",bd:"#6EE7B7"},red:{bg:"#FEE2E2",tc:"#991B1B",bd:"#FCA5A5"},gray:{bg:"#F3F4F6",tc:"#374151",bd:"#D1D5DB"}};
+  const s=map[color]||map.gray;
+  return `<span class="pill" style="background:${s.bg};color:${s.tc};border:1px solid ${s.bd}">${text}</span>`;
+}
+function scoreColor(s){ return s>=8?"#DC2626":s>=6?"#D97706":s>=4?"#2563EB":"#6B7280"; }
+function mkScoreBar(score){
+  const colors=["#EF4444","#F97316","#EAB308","#22C55E"];
+  return Array.from({length:10},(_,i)=>`<div class="score-seg" style="background:${i<score?colors[Math.min(Math.floor(i/2.5),3)]:"#E5E7EB"}"></div>`).join("");
+}
+function getFiltered(){
+  return customers.filter(c=>{
+    if(currentFilter==="전체") return true;
+    if(currentFilter==="오늘") return c.nextdate===TODAY;
+    if(currentFilter==="D-3"){ const d=diffDays(c.nextdate); return d!==null&&d>0&&d<=3; }
+    return c.grade===currentFilter;
+  }).sort((a,b)=>(GRADE_ORDER[a.grade]??9)-(GRADE_ORDER[b.grade]??9));
+}
+
+// ─── KPI ───
+function renderKPI(){
+  const todayN=customers.filter(c=>c.nextdate===TODAY).length;
+  const d3N=customers.filter(c=>{ const d=diffDays(c.nextdate); return d!==null&&d>0&&d<=3; }).length;
+  const kpis=[
+    {label:"전체 고객",val:customers.length,color:"#0B1C3D",bar:"#0B1C3D",f:"전체"},
+    {label:"🔴 S급 — 계약 의지 확실",val:customers.filter(c=>c.grade==="S").length,color:"#DC2626",bar:"#EF4444",f:"S"},
+    {label:"🟠 A급 — 계약 의향 있음",val:customers.filter(c=>c.grade==="A").length,color:"#D97706",bar:"#F97316",f:"A"},
+    {label:"📅 오늘 연락 대상",val:todayN,color:"#7C3AED",bar:"#8B5CF6",f:"오늘",alert:todayN>0},
+    {label:"⏰ D-3 이내 연락",val:d3N,color:"#0369A1",bar:"#0EA5E9",f:"D-3"},
+    {label:"✅ 계약 완료",val:customers.filter(c=>c.grade==="계약").length,color:"#059669",bar:"#10B981",f:"계약"},
+  ];
+  document.getElementById("kpiStrip").innerHTML=kpis.map(k=>`
+    <div class="kpi-card${currentFilter===k.f?" active":""}" onclick="setFilter('${k.f}')">
+      <div class="kpi-bar" style="background:${k.bar}"></div>
+      ${k.alert?'<div class="pulse"></div>':""}
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-val" style="color:${k.color}">${k.val}<span> 명</span></div>
+    </div>
+  `).join("");
+}
+
+// ─── 필터바 ───
+function renderFilterBar(){
+  const btns=[{f:"전체",l:"전체"},{f:"S",l:"🔴 S급"},{f:"A",l:"🟠 A급"},{f:"B",l:"🔵 B급"},{f:"C",l:"⚪ C급"},{f:"오늘",l:"📅 오늘"},{f:"D-3",l:"⏰ D-3"},{f:"계약",l:"✅ 계약"}];
+  const g=GC[currentFilter];
+  document.getElementById("filterBar").innerHTML=btns.map(({f,l})=>`
+    <button class="filter-btn" onclick="setFilter('${f}')" style="${currentFilter===f?`border-color:${g?.ring||"#0B1C3D"};background:${g?.bg||"#EFF6FF"};color:${g?.text||"#0B1C3D"};border-width:2px`:""}">
+      ${l}
+    </button>
+  `).join("");
+}
+
+// ─── 목록 ───
+function renderList(){
+  const list=getFiltered();
+  document.getElementById("listCount").textContent=list.length+"명";
+  if(!list.length){
+    document.getElementById("custList").innerHTML=`<div class="empty"><div class="big">👥</div><div style="font-size:13px">해당 고객이 없습니다</div></div>`;
+    return;
+  }
+  document.getElementById("custList").innerHTML=list.map(c=>{
+    const dd=diffDays(c.nextdate);
+    const isToday=c.nextdate===TODAY, isD3=dd!==null&&dd>0&&dd<=3, isPast=dd!==null&&dd<0;
+    let db="";
+    if(isToday) db=`<div class="d-badge" style="background:#FEE2E2;color:#DC2626">📅 오늘</div>`;
+    else if(isPast) db=`<div class="d-badge" style="background:#FEE2E2;color:#DC2626">⚠️ 지남</div>`;
+    else if(isD3) db=`<div class="d-badge" style="background:#EDE9FE;color:#7C3AED">D-${dd}</div>`;
+    return `
+      <div class="cust-item${selectedId===c.id?" active":""}" onclick="selectCustomer('${c.id}')">
+        <div class="cust-avatar" style="background:${GC[c.grade]?.ring||"#94A3B8"}">${c.name[0]}</div>
+        <div class="cust-info">
+          <div class="cust-name-row">${c.name} ${mkBadge(c.grade)}</div>
+          <div class="cust-meta">${c.phone} · ${c.type||"평형미정"}</div>
+        </div>
+        <div class="cust-right">${db}<div style="font-size:11px;font-weight:700;color:${scoreColor(c.score)}">★${c.score}</div></div>
+      </div>
+    `;
+  }).join("");
+}
+
+// ─── 상세 ───
+function renderDetail(){
+  const c=customers.find(x=>x.id===selectedId);
+  if(!c){ renderNoSelect(); return; }
+  const dd=diffDays(c.nextdate);
+  const isToday=c.nextdate===TODAY, isD3=dd!==null&&dd>0&&dd<=3, isPast=dd!==null&&dd<0;
+  let alertHtml="";
+  if(c.nextdate&&(isToday||isD3||isPast)){
+    const bc=isToday||isPast?"#FEF2F2":isD3?"#EDE9FE":"#EFF6FF";
+    const bbd=isToday||isPast?"#FCA5A5":isD3?"#C4B5FD":"#BFDBFE";
+    const btc=isToday||isPast?"#DC2626":isD3?"#7C3AED":"#1D4ED8";
+    const ico=isToday?"🚨":isPast?"⚠️":"⏰";
+    const txt=isPast?`${Math.abs(dd)}일 지났습니다! 빨리 연락하세요`:isToday?"오늘 반드시 연락하세요!":isD3?`D-${dd} — ${dd}일 후 연락 예정`:"";
+    alertHtml=`<div class="alert-banner" style="background:${bc};border:1px solid ${bbd}"><span style="font-size:20px">${ico}</span><div style="flex:1"><div style="font-size:11px;color:#6B7280;font-weight:600">다음 연락 예정일</div><div style="font-weight:700;color:${btc};margin-top:1px">${txt}</div></div><span style="font-weight:700;color:${btc};font-size:13px">${c.nextdate}</span></div>`;
+  }
+
+  let tabHtml="";
+  if(currentTab==="info"){
+    tabHtml=`<div class="info-grid">
+      <div class="info-card">
+        <div class="ic-title">🎯 계약 의지 & 관심도</div>
+        <div style="text-align:center;margin-bottom:8px">
+          <div class="score-num" style="color:${scoreColor(c.score)}">${c.score}</div>
+          <div style="font-size:11px;color:#9CA3AF;margin-bottom:4px">/ 10점</div>
+          <div class="score-bar">${mkScoreBar(c.score)}</div>
+          <div style="display:flex;justify-content:space-between;font-size:10px;color:#9CA3AF;margin-top:3px"><span>낮음</span><span>보통</span><span>높음</span></div>
+        </div>
+        <div class="grade-card" style="background:${GC[c.grade].bg}">
+          <div style="font-size:12px;font-weight:700;color:${GC[c.grade].text}">${GC[c.grade].emoji} ${c.grade}급</div>
+          <div style="font-size:11px;color:${GC[c.grade].text};opacity:0.8;margin-top:2px">${GC[c.grade].label}</div>
+        </div>
+      </div>
+      <div class="info-card">
+        <div class="ic-title">💰 자금 계획</div>
+        <div class="meter-row"><div class="meter-label-row"><span style="color:#64748B">자기자본</span><span style="font-weight:700">${c.fund||"미확인"}</span></div><div class="meter-track"><div class="meter-fill" style="width:${FUND_PCT[c.fund]||5}%;background:#C9973A"></div></div></div>
+        <div class="meter-row"><div class="meter-label-row"><span style="color:#64748B">대출 가능</span><span style="font-weight:700">${c.loan||"미확인"}</span></div><div class="meter-track"><div class="meter-fill" style="width:${LOAN_PCT[c.loan]||5}%;background:#3B82F6"></div></div></div>
+        ${mkPill(c.house||"주택보유 미확인",c.house==="무주택"?"green":"navy")}
+      </div>
+      <div class="info-card">
+        <div class="ic-title">🏠 희망 사항</div>
+        <div style="margin-bottom:9px"><div style="font-size:10px;color:#94A3B8;margin-bottom:4px">희망 평형</div>${mkPill(c.type||"미정","gold")}</div>
+        <div style="margin-bottom:9px"><div style="font-size:10px;color:#94A3B8;margin-bottom:4px">구입 목적</div>${mkPill(c.purpose||"미확인","navy")}</div>
+        <div><div style="font-size:10px;color:#94A3B8;margin-bottom:4px">다음 연락</div>${mkPill(c.nextdate||"미정",c.nextdate===TODAY?"red":c.nextdate?"navy":"gray")}</div>
+      </div>
+      <div class="info-card">
+        <div class="ic-title">👨‍👩‍👧 가족 & 관심사</div>
+        <div style="margin-bottom:9px"><div style="font-size:10px;color:#94A3B8;margin-bottom:4px">가족 구성</div>${mkPill(c.family||"미확인")}</div>
+        <div><div style="font-size:10px;color:#94A3B8;margin-bottom:5px">주요 관심사</div><div class="tag-group">${(c.interest||[]).length?c.interest.map(t=>mkPill(t)).join(""):"<span style='color:#94A3B8;font-size:12px'>미입력</span>"}</div></div>
+      </div>
+      <div class="info-card span2">
+        <div class="ic-title">📝 상담 메모 & 고객 성향</div>
+        <div style="font-size:13px;line-height:1.7;color:#374151;margin-bottom:10px">${c.memo||"<span style='color:#94A3B8'>상담 내용 없음</span>"}</div>
+        ${c.char?`<div style="background:#F8FAFC;border-radius:8px;padding:9px 12px;font-size:12px;color:#64748B">💡 ${c.char}</div>`:""}
+      </div>
+    </div>`;
+  } else if(currentTab==="log"){
+    const logFormHtml=logFormOpen?`<div class="log-form-box">
+      <div style="display:grid;grid-template-columns:100px 1fr;gap:8px;margin-bottom:8px">
+        <select id="logMethod" class="form-select" style="padding:8px 10px"><option>방문</option><option>전화</option><option>카카오</option><option>문자</option></select>
+        <input id="logContent" class="form-input" placeholder="상담 내용을 입력하세요" style="padding:8px 10px">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr auto auto;gap:8px">
+        <input id="logNext" class="form-input" placeholder="다음 조치 (선택사항)" style="padding:8px 10px">
+        <button onclick="saveLog()" class="btn-save" style="padding:8px 14px;font-size:12px">저장</button>
+        <button onclick="cancelLog()" class="btn-cancel" style="padding:8px 12px;font-size:12px">취소</button>
+      </div>
+    </div>`:"";
+    const logs=[...c.logs].reverse();
+    tabHtml=`<div class="log-panel">
+      <div class="log-head"><span style="font-weight:700;font-size:13px">📋 상담 이력 (${c.logs.length}건)</span><button class="btn-log" onclick="openLogForm()">+ 이력 추가</button></div>
+      ${logFormHtml}
+      ${!logs.length?`<div style="text-align:center;padding:30px;color:#94A3B8;font-size:13px">아직 상담 이력이 없습니다</div>`:
+        logs.map(l=>`<div class="log-item">
+          <div><span class="method-badge" style="background:${l.method==="방문"?"#DBEAFE":l.method==="전화"?"#FEF3C7":"#FEF9C3"};color:${l.method==="방문"?"#1D4ED8":l.method==="전화"?"#D97706":"#854D0E"}">${l.method}</span><div style="font-size:11px;color:#94A3B8;margin-top:3px">${l.date}</div></div>
+          <div style="font-size:13px;line-height:1.6;color:#374151">${l.content}</div>
+          ${l.next?`<div style="font-size:11px;color:#2563EB;font-weight:600;white-space:nowrap">→ ${l.next}</div>`:""}
+        </div>`).join("")
+      }
+    </div>`;
+  } else {
+    const items=STRAT[c.grade]||STRAT.C;
+    const warns=WARN[c.grade]||WARN.default;
+    tabHtml=`<div class="panel"><div class="guide-content">
+      <div class="guide-hero" style="background:${GC[c.grade].bg};border-color:${GC[c.grade].ring}">
+        <div style="font-size:12px;font-weight:700;color:${GC[c.grade].text};margin-bottom:5px">${GC[c.grade].emoji} ${c.grade}급 — ${GC[c.grade].label} · 연락: ${CONTACT_CYCLE[c.grade]}</div>
+        <div style="font-size:13px;color:#374151;line-height:1.7">${ACTION[c.grade]}</div>
+      </div>
+      <div class="guide-section"><div style="font-weight:700;font-size:13px;margin-bottom:8px">📞 연락 전략</div>${items.map(i=>`<div class="guide-item"><span style="color:#C9973A;flex-shrink:0">▸</span>${i}</div>`).join("")}</div>
+      <div class="guide-section"><div style="font-weight:700;font-size:13px;margin-bottom:8px">⚠️ 주의사항</div>${warns.map(i=>`<div class="guide-item"><span style="color:#EF4444;flex-shrink:0">▸</span>${i}</div>`).join("")}</div>
+    </div></div>`;
+  }
+
+  document.getElementById("detailArea").innerHTML=`<div class="detail-wrap">
+    <div class="hero-card">
+      <div class="hero-deco"></div>
+      <div class="hero-top">
+        <div>
+          <div class="hero-sub-label">고객 상담카드</div>
+          <div class="hero-name">${c.name} 고객님</div>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:6px">${mkBadge(c.grade,true)}<span style="font-size:11px;color:rgba(255,255,255,0.55)">${c.age||""} ${c.job||""}</span></div>
+        </div>
+        <div style="text-align:right"><div style="font-size:10px;color:rgba(255,255,255,0.45);margin-bottom:3px">계약 관심도</div><div class="score-big" style="color:${c.score>=8?"#FCA5A5":c.score>=6?"#FCD34D":c.score>=4?"#93C5FD":"#9CA3AF"}">${c.score}<span style="font-size:13px;font-weight:400;color:rgba(255,255,255,0.35)">/10</span></div></div>
+      </div>
+      <div class="hero-contact"><span>📱 ${c.phone||"-"}</span><span>👨‍👩‍👧 ${c.family||"-"}</span><span>🏠 ${c.type||"-"}</span><span>📍 ${c.route||"-"}</span></div>
+      <div class="action-box"><span>💡</span><span><strong>지금 해야 할 일:</strong> ${ACTION[c.grade]}</span></div>
+    </div>
+    ${alertHtml}
+    <div class="tabs">
+      <button class="tab-btn${currentTab==="info"?" active":""}" onclick="setTab('info')">📋 상담카드</button>
+      <button class="tab-btn${currentTab==="log"?" active":""}" onclick="setTab('log')">🗒 상담이력</button>
+      <button class="tab-btn${currentTab==="guide"?" active":""}" onclick="setTab('guide')">📖 관리가이드</button>
+    </div>
+    ${tabHtml}
+    <div class="action-btns">
+      <button class="btn-del" onclick="deleteCustomer('${c.id}')">삭제</button>
+      <button class="btn-edit" onclick="editCustomer('${c.id}')">✏️ 수정</button>
+    </div>
+  </div>`;
+}
+
+function renderNoSelect(){
+  const d3list=customers.filter(c=>{ const d=diffDays(c.nextdate); return d!==null&&d>0&&d<=3; });
+  const d3html=d3list.length?`<div class="d3-box">
+    <div style="font-weight:700;font-size:13px;color:#5B21B6">⏰ D-3 이내 연락해야 할 고객</div>
+    <div class="d3-chips">${d3list.map(c=>`<div class="d3-chip" onclick="selectCustomer('${c.id}')">${mkBadge(c.grade)}<span style="font-weight:700;font-size:13px">${c.name}</span><span style="font-size:12px;color:#7C3AED;font-weight:700">D-${diffDays(c.nextdate)}</span></div>`).join("")}</div>
+  </div>`:"";
+  document.getElementById("detailArea").innerHTML=`<div>
+    ${d3html}
+    <div class="panel" style="margin-bottom:10px">
+      <div class="panel-head"><div style="display:flex;align-items:center;gap:7px"><div style="width:7px;height:7px;border-radius:50%;background:#C9973A"></div><span class="panel-title">등급별 관리 가이드 — <span style="color:#DC2626">계약 의지</span> 기준</span></div></div>
+      <div style="overflow-x:auto"><table class="guide-table">
+        <thead><tr>${["등급","의지 판단 기준","지금 해야 할 행동","연락 주기"].map(h=>`<th>${h}</th>`).join("")}</tr></thead>
+        <tbody>${GUIDE_TABLE_DATA.map(r=>`<tr><td>${mkBadge(r.g)}</td><td>${r.feat}</td><td style="font-weight:600">${r.act}</td><td style="font-weight:700;color:${r.cc};white-space:nowrap">${r.cycle}</td></tr>`).join("")}</tbody>
+      </table></div>
+    </div>
+    <div class="panel"><div class="empty"><div class="big">👈</div><div style="font-size:14px;font-weight:600;color:#64748B">왼쪽에서 고객을 선택하세요</div><div style="font-size:12px;margin-top:4px">상세 상담카드가 이곳에 표시됩니다</div></div></div>
+  </div>`;
+}
+
+// ─── 액션 ───
+function setFilter(f){ currentFilter=f; renderKPI(); renderFilterBar(); renderList(); }
+function selectCustomer(id){ selectedId=id; logFormOpen=false; renderList(); renderDetail(); }
+function setTab(t){ currentTab=t; renderDetail(); }
+function openLogForm(){ logFormOpen=true; renderDetail(); }
+function cancelLog(){ logFormOpen=false; renderDetail(); }
+function saveLog(){
+  const content=document.getElementById("logContent")?.value?.trim()||"";
+  if(!content) return;
+  const log={id:Date.now().toString(),date:TODAY,method:document.getElementById("logMethod")?.value||"방문",content,next:document.getElementById("logNext")?.value?.trim()||""};
+  customers=customers.map(c=>c.id===selectedId?{...c,logs:[...c.logs,log]}:c);
+  logFormOpen=false; saveStorage(); renderDetail();
+}
+function deleteCustomer(id){
+  if(!confirm("이 고객을 삭제하시겠습니까?")) return;
+  customers=customers.filter(c=>c.id!==id); selectedId=null; logFormOpen=false;
+  saveStorage(); renderKPI(); renderList(); renderNoSelect();
+}
+function editCustomer(id){ const c=customers.find(x=>x.id===id); if(!c) return; editingId=id; document.getElementById("modalTitle").textContent=c.name+" 고객 수정"; renderModalBody(c); document.getElementById("modalOverlay").classList.add("open"); }
+function openModal(){ editingId=null; document.getElementById("modalTitle").textContent="신규 고객 등록"; renderModalBody({date:TODAY,grade:"B",score:5,interest:[]}); document.getElementById("modalOverlay").classList.add("open"); }
+function closeModal(){ document.getElementById("modalOverlay").classList.remove("open"); }
+
+// ─── 모달 렌더 ───
+function rbGroup(label,opts,field,val,multi=false){
+  return `<div style="margin-bottom:13px">
+    <div style="font-size:11px;font-weight:600;color:#6B7280;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.3px">${label}</div>
+    <div class="rb-group" id="rg-${field}">
+      ${opts.map(o=>{
+        const sel=multi?(Array.isArray(val)&&val.includes(o)):val===o;
+        return `<button class="rb-btn${sel?" sel":""}" onclick="toggleRb(this,'${field}',${multi})">${o}</button>`;
+      }).join("")}
+    </div>
+  </div>`;
+}
+function gradeGroupHtml(val){
+  const opts=[{g:"S",l:"🔴 S급 — 계약 의지 확실"},{g:"A",l:"🟠 A급 — 계약 의향 있음"},{g:"B",l:"🔵 B급 — 관심은 있음"},{g:"C",l:"⚪ C급 — 의향 불분명"},{g:"계약",l:"✅ 계약 완료"}];
+  return `<div style="margin-bottom:13px">
+    <div style="font-size:11px;font-weight:600;color:#6B7280;margin-bottom:8px;text-transform:uppercase;letter-spacing:0.3px">고객 등급 — 계약 의지 기준</div>
+    <div class="grade-grid">
+      ${opts.map(({g,l})=>{
+        const gc=GC[g]; const sel=val===g;
+        return `<button class="grade-opt" onclick="selectGrade('${g}')" id="go-${g}" style="${sel?`border-color:${gc.ring};background:${gc.bg};color:${gc.text};border-width:2px`:""}">
+          ${l}${sel?`<div class="grade-sub" style="color:${gc.text}">${gc.desc}</div>`:""}
+        </button>`;
+      }).join("")}
+    </div>
+  </div>`;
+}
+function renderModalBody(c){
+  _form={...(c||{})}; if(!_form.grade) _form.grade="B"; if(!_form.score) _form.score=5; if(!_form.interest) _form.interest=[];
+  document.getElementById("modalBody").innerHTML=`
+    <div class="form-sec"><div class="sec-title">기본 정보</div>
+      <div class="form-grid2">
+        <div class="form-group"><label class="form-label">고객명 *</label><input class="form-input" id="fi-name" value="${c.name||""}" placeholder="홍길동"></div>
+        <div class="form-group"><label class="form-label">연락처 *</label><input class="form-input" id="fi-phone" value="${c.phone||""}" placeholder="010-0000-0000"></div>
+        <div class="form-group"><label class="form-label">나이</label><input class="form-input" id="fi-age" value="${c.age||""}" placeholder="예: 42세"></div>
+        <div class="form-group"><label class="form-label">직업</label><input class="form-input" id="fi-job" value="${c.job||""}" placeholder="직장인, 자영업 등"></div>
+        <div class="form-group"><label class="form-label">상담 날짜</label><input class="form-input" type="date" id="fi-date" value="${c.date||TODAY}"></div>
+        <div class="form-group"><label class="form-label">방문 경로</label>
+          <select class="form-select" id="fi-route">${["","현수막","인터넷광고","카카오광고","지인소개","유튜브","직접방문","청약홈","기타"].map(o=>`<option${c.route===o?" selected":""}>${o}</option>`).join("")}</select>
+        </div>
+      </div>
+      ${rbGroup("가족 구성원",["1인(독신)","부부 2인","3인(자녀1)","4인(자녀2)","5인 이상","부모 동거"],"family",c.family||"")}
+    </div>
+    <div class="form-sec"><div class="sec-title">관심 사항</div>
+      ${rbGroup("희망 평형대",["59㎡","84㎡","84㎡ 이상","미정"],"type",c.type||"")}
+      ${rbGroup("구입 목적",["실거주","투자","실거주+투자","자녀증여","전세수익"],"purpose",c.purpose||"")}
+      ${rbGroup("주요 관심사 (복수 선택)",["학군","교통","개발호재","브랜드","시세차익","층수·향","커뮤니티","분양가"],"interest",c.interest||[],true)}
+    </div>
+    <div class="form-sec"><div class="sec-title">자금 계획</div>
+      ${rbGroup("여유 자금 (자기자본)",["1억 미만","1~2억","2~3억","3~5억","5억 이상","미공개"],"fund",c.fund||"")}
+      ${rbGroup("대출 가능 여부",["DSR 여유 있음","일부 가능","어려움","미확인"],"loan",c.loan||"")}
+      ${rbGroup("현재 주택 보유",["무주택","1주택(갈아타기)","다주택","전세거주"],"house",c.house||"")}
+    </div>
+    <div class="form-sec"><div class="sec-title">계약 의지 평가</div>
+      ${gradeGroupHtml(c.grade||"B")}
+      <div style="margin-bottom:13px">
+        <div style="font-size:11px;font-weight:600;color:#6B7280;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.3px">계약 관심도 점수: <span id="scoreDisp" style="color:#0B1C3D;font-size:15px;font-weight:900">${c.score||5}</span>/10</div>
+        <input type="range" class="slider" min="1" max="10" value="${c.score||5}" oninput="document.getElementById('scoreDisp').textContent=this.value;_form.score=Number(this.value)">
+        <div class="slider-labels"><span>1 — 의향 없음</span><span>5 — 보통</span><span>10 — 즉시 계약</span></div>
+      </div>
+      <div class="form-group" style="max-width:200px"><label class="form-label">다음 연락 예정일</label><input class="form-input" type="date" id="fi-nextdate" value="${c.nextdate||""}"></div>
+    </div>
+    <div class="form-sec"><div class="sec-title">상담 내용</div>
+      <div class="form-group" style="margin-bottom:10px"><label class="form-label">주요 상담 내용 / 고객 반응</label><textarea class="form-textarea" id="fi-memo" rows="3" placeholder="고객이 관심 보인 부분, 우려 사항, 특이사항 등...">${c.memo||""}</textarea></div>
+      <div class="form-group"><label class="form-label">고객 성향 / 특이사항</label><textarea class="form-textarea" id="fi-char" rows="2" placeholder="예: 꼼꼼한 분석형, 배우자 설득 필요, 학군 최우선...">${c.char||""}</textarea></div>
+    </div>
+  `;
+}
+function toggleRb(btn,field,multi){
+  if(multi){
+    if(!Array.isArray(_form[field])) _form[field]=[];
+    if(btn.classList.contains("sel")){ btn.classList.remove("sel"); _form[field]=_form[field].filter(x=>x!==btn.textContent.trim()); }
+    else{ btn.classList.add("sel"); _form[field]=[..._form[field],btn.textContent.trim()]; }
+  } else {
+    document.querySelectorAll(`#rg-${field} .rb-btn`).forEach(b=>b.classList.remove("sel"));
+    if(btn.classList.contains("sel")){ btn.classList.remove("sel"); _form[field]=""; }
+    else{ btn.classList.add("sel"); _form[field]=btn.textContent.trim(); }
+  }
+}
+function selectGrade(g){
+  _form.grade=g;
+  document.querySelectorAll(".grade-opt").forEach(b=>{ b.style.cssText=""; b.querySelector(".grade-sub")?.remove(); });
+  const btn=document.getElementById("go-"+g);
+  if(btn){ const gc=GC[g]; btn.style.borderColor=gc.ring; btn.style.background=gc.bg; btn.style.color=gc.text; btn.style.borderWidth="2px"; const sub=document.createElement("div"); sub.className="grade-sub"; sub.style.color=gc.text; sub.textContent=gc.desc; btn.appendChild(sub); }
+}
+function saveCustomer(){
+  const name=document.getElementById("fi-name")?.value?.trim()||"";
+  const phone=document.getElementById("fi-phone")?.value?.trim()||"";
+  if(!name||!phone){ alert("고객명과 연락처는 필수입니다"); return; }
+  const data={..._form,name,phone,age:document.getElementById("fi-age")?.value?.trim()||"",job:document.getElementById("fi-job")?.value?.trim()||"",date:document.getElementById("fi-date")?.value||TODAY,route:document.getElementById("fi-route")?.value||"",nextdate:document.getElementById("fi-nextdate")?.value||"",memo:document.getElementById("fi-memo")?.value?.trim()||"",char:document.getElementById("fi-char")?.value?.trim()||"",score:_form.score||5,grade:_form.grade||"B",interest:_form.interest||[]};
+  if(editingId){ data.id=editingId; data.logs=customers.find(c=>c.id===editingId)?.logs||[]; customers=customers.map(c=>c.id===editingId?data:c); selectedId=editingId; }
+  else{ data.id=Date.now().toString(); data.logs=[]; customers=[data,...customers]; selectedId=data.id; }
+  saveStorage(); closeModal(); renderKPI(); renderFilterBar(); renderList(); renderDetail();
+}
+
+// ─── INIT ───
+renderKPI(); renderFilterBar(); renderList(); renderNoSelect();
+</script>
+</body>
+</html>
